@@ -14,7 +14,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import readline from 'node:readline';
-import { spawn, execFile } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { openBrowser, spawnClaude, claudeIsolationArgs, claudeEnvironment } from './platform.mjs';
 import { fileURLToPath } from 'node:url';
 import { HERE, SLUG, embed, renderTopic, codeRev, listTopics, listModels } from './render.mjs';
 
@@ -30,7 +31,7 @@ const APP = 'vibe-learning';
 // 旧版本的服务也认，好把它换掉
 const OLD_APPS = ['visual-learning'];
 // 服务自己的代码改过，打开时就重启服务
-const CODE = String(Math.max(...['serve.mjs', 'render.mjs'].map((f) => fs.statSync(path.join(HERE, f)).mtimeMs)));
+const CODE = String(Math.max(...['serve.mjs', 'render.mjs', 'platform.mjs'].map((f) => fs.statSync(path.join(HERE, f)).mtimeMs)));
 
 const COLS = ['qa'];
 const ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -40,6 +41,7 @@ const MAX_FILE = 512 * 1024;
 const DEFAULT_LEARNER = '没有特别说明。当他从零学起：讲真概念、真术语，每个术语紧跟一句大白话；图上的字写成完整的话，不用暗号式的缩写。';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let activeServer;
 const cmd = process.argv[2] ?? '';
 if (cmd === 'run') serve();
 else if (cmd === 'stop') await stop();
@@ -73,7 +75,10 @@ async function open(slug) {
   if (!st) {
     fs.mkdirSync(ROOT, { recursive: true });
     const log = fs.openSync(LOG_FILE, 'a');
-    spawn(process.execPath, [SELF, 'run'], { detached: true, stdio: ['ignore', log, log] }).unref();
+    const child = spawn(process.execPath, [SELF, 'run'], { detached: true, windowsHide: true, stdio: ['ignore', log, log] });
+    child.on('error', e => console.error('后台启动失败：' + e.message));
+    child.unref();
+    fs.closeSync(log);
     for (let i = 0; i < 50 && !st; i++) {
       await sleep(100);
       st = await status();
@@ -84,7 +89,7 @@ async function open(slug) {
     }
   }
   const url = BASE + '/' + (slug ? slug + '/' : '');
-  execFile(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], () => {});
+  openBrowser(url);
   console.log(`Vibe Learning：${url}`);
 }
 
@@ -94,7 +99,11 @@ async function stop(quiet) {
     if (!quiet) console.log('服务没在运行。');
     return;
   }
-  try { process.kill(st.pid); } catch { /* 已经退出 */ }
+  // Windows 的 process.kill 是强制终止；先请求服务取消它自己的 AI 子进程。
+  try {
+    const r = await fetch(BASE + '/__vl/stop', {method:'POST', headers:{Origin:BASE, 'Content-Type':'application/json'}, body:'{}', signal:AbortSignal.timeout(1500)});
+    if (!r.ok) process.kill(st.pid); // 兼容没有停止接口的旧版服务
+  } catch { try { process.kill(st.pid); } catch { /* 已经退出 */ } }
   for (let i = 0; i < 30 && (await status()); i++) await sleep(100);
   if (!quiet) console.log('服务已关闭。');
 }
@@ -108,6 +117,7 @@ function serve() {
       else res.end();
     });
   });
+  activeServer = server;
   server.on('error', (e) => {
     console.error(e.code === 'EADDRINUSE' ? `端口 ${PORT} 被占用了` : e);
     process.exit(1);
@@ -124,6 +134,12 @@ async function handle(req, res) {
   }
   const url = new URL(req.url, BASE);
   if (url.pathname === '/__vl') return json(res, 200, { app: APP, pid: process.pid, code: CODE });
+  if (url.pathname === '/__vl/stop' && req.method === 'POST') {
+    for (const runs of RUNS.values()) for (const run of runs) run.kill();
+    json(res, 200, {ok:true});
+    setTimeout(() => { activeServer.closeAllConnections?.(); activeServer.close(); process.exit(0); }, 150);
+    return;
+  }
   // 页面用的几个开源库（Markdown、清理 HTML、公式），放在本机，不从网上取
   if (url.pathname.startsWith('/_vendor/') && req.method === 'GET') return sendVendor(res, url.pathname.slice(9));
   const parts = url.pathname.split('/').filter(Boolean);
@@ -468,7 +484,7 @@ async function ask(req, res, dir) {
 const SYSTEM = '你在学习者自己电脑上的学习页面里当导师。回答格式、规则和材料都在用户消息里，严格照着做。';
 // 只有一档：Opus，思考力度 high。xhigh 一个回答常要一到四分钟；medium 和 low 快不了多少，还常把 JSON 写坏，页面就丢字丢图
 const CLAUDE_MODEL = 'opus';
-const CLAUDE_EFFORT = 'high';
+const CLAUDE_EFFORT = process.env.VIBE_LEARNING_EFFORT || 'high';
 // 每种是 [能用的工具, 不用问就允许的]；没列进第二项的，--permission-mode dontAsk 下一律拒绝。
 // 工作目录和 --add-dir 的目录里本来就能读、能搜，不用列；写文件归 Edit(…) 管（也管 Write）
 const CLAUDE_TOOLS = {
@@ -487,7 +503,7 @@ function sourceDirs(cwd) {
   const topic = readJson(path.join(cwd, 'topic.json'));
   const out = new Set();
   for (const s of Array.isArray(topic?.sources) ? topic.sources : []) {
-    const p = typeof s?.path === 'string' ? s.path.replace(/^~(?=\/|$)/, os.homedir()) : '';
+    const p = typeof s?.path === 'string' ? s.path.replace(/^~(?=[\\/]|$)/, os.homedir()) : '';
     if (!p || !path.isAbsolute(p)) continue;
     try { out.add(fs.statSync(p).isDirectory() ? p : path.dirname(p)); } catch { /* 不在了 */ }
   }
@@ -506,17 +522,20 @@ function runAgent(opts) {
   return run;
 }
 function startAgent({ prompt, cwd, tools, onDelta = () => {}, onStatus = () => {} }) {
-  const env = { ...process.env };
+  const env = claudeEnvironment(process.env);
   for (const k of SESSION_ENV) delete env[k];
   const t = CLAUDE_TOOLS[tools];
   const wide = t && settings().readAnywhere === true;
   const access = !t ? [] : ['--allowedTools', wide ? READ_ANYWHERE + ',' + t[1] : t[1], ...sourceDirs(cwd).flatMap((d) => ['--add-dir', d]), '--permission-mode', 'dontAsk'];
-  const child = spawn('claude', [
-    '-p', '--safe-mode', '--tools', t ? t[0] : '', ...access,
+  let child;
+  try { child = spawnClaude([
+    '-p', ...claudeIsolationArgs(env), '--tools', t ? t[0] : '', ...access,
     '--strict-mcp-config', '--no-session-persistence',
     '--model', CLAUDE_MODEL, '--effort', CLAUDE_EFFORT, '--system-prompt', SYSTEM + (t && !wide ? NARROW : ''),
     '--output-format', 'stream-json', '--include-partial-messages', '--verbose',
-  ], { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
+  ], { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] }); } catch (e) {
+    return { done: Promise.resolve({ error: e.code === 'ENOENT' ? 'no_cli' : 'upstream_error', message: e.message, text: '' }), kill() {} };
+  }
   let text = '';
   let stderr = '';
   let settle;
@@ -554,7 +573,7 @@ function startAgent({ prompt, cwd, tools, onDelta = () => {}, onStatus = () => {
 
 function toolStatus(name, input) {
   const i = input ?? {};
-  const base = (f) => String(f ?? '').split('/').filter(Boolean).pop() ?? '';
+  const base = (f) => String(f ?? '').split(/[\\/]/).filter(Boolean).pop() ?? '';
   const cut = (v) => { const t = String(v ?? ''); return t.length > 40 ? t.slice(0, 40) + '…' : t; };
   if (name === 'Read') return '在读 ' + base(i.file_path);
   if (name === 'Grep') return '在搜「' + cut(i.pattern) + '」';

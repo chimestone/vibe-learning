@@ -1,5 +1,11 @@
 # Vibe Learning：给维护它的 AI 看
 
+## 本地 Windows 分支
+
+Windows 用 `install.ps1` 安装，在项目目录生成隐藏运行的 PowerShell 启动入口和 `.lnk`；默认数据目录为项目 `data/`。调试或停止时要使用相同的 `VIBE_LEARNING_HOME` 与端口。Mac 安装说明仍适用于 Mac。
+
+系统差异在 `platform.mjs` 和 `windows/setup.mjs`，包含 CLI 寻址、旧版隔离参数兼容、连接配置继承和浏览器查找。不要将提示词拼进 shell，不要把认证信息写到项目。平台修改后跑 `npm test`；页面检查用 `node check.mjs <项目目录>`，自动找 Chrome/Edge；真实问答用隔离的数据目录跑 `e2e.mjs`，会消耗额度。测试素材和日志放 `work/`，学习数据不进 Git。
+
 新开一个会话，先读这一页：产品是什么、怎么运转、改东西要守的规矩。在这个目录里开会话，Claude Code 会自动读到它（`CLAUDE.md` 引用了它），Codex 也会读。给人看的说明在 `README.md`；页面和回答为什么是现在这样，在 `docs/design.md`。
 
 **本机如果有 `local/` 文件夹**（不进 git），里面是维护者自己的笔记，先读 `local/NOTES.md`，它补充、也优先于这一页。
