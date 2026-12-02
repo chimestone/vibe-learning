@@ -2,7 +2,32 @@
 
 想学什么，写一句话。AI 回答你的时候，会一边讲一边把背后的道理画成一张图：有哪几样东西、它们怎么连、背后是哪条规律。看懂了图，你就能自己往下推。
 
-它在你自己的 Mac 上运行，用你自己的 Claude Code。
+本地适配版可在 Windows 和 Mac 上运行，使用你自己的 Claude Code。
+
+## Windows 本地版
+
+需要已安装 Node.js 18+、Claude Code，并在终端完成 `claude auth login`。不需要 WSL 或管理员权限。
+
+在 PowerShell 中进入本项目目录，运行：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+双击项目目录里的 **Vibe Learning.lnk** 打开，服务在后台运行。需要桌面快捷方式时，安装命令加 `-DesktopShortcut`；仅生成入口、不打开页面时加 `-NoOpen`。默认学习记录放在本项目的 `data/`，不会上传到代码仓库。已有学习记录时，先将环境变量 `VIBE_LEARNING_HOME` 指向原数据目录再安装。
+
+停止本地版：
+
+```powershell
+$env:VIBE_LEARNING_HOME = Join-Path $PWD 'data'
+node serve.mjs stop
+```
+
+端口默认为 `4178`，安装前可用 `VIBE_LEARNING_PORT` 修改；找不到 Claude 时，用 `VIBE_LEARNING_CLAUDE` 指定 `claude.exe` 完整路径。支持原生安装和标准 npm 安装。默认请求 Opus 档位，沿用 Claude Code 现有的模型映射和登录/计费配置。此适配未接入 Codex 后端，也不自动注册全局 skill。
+
+验证：`npm test` 检查 Windows 启停和问答接口；`node check.mjs <学习项目目录>` 检查页面交互，自动寻找 Chrome/Edge，也可以通过 `CHROME` 指定。`e2e.mjs` 会调用真实 Claude，消耗额度。下文的原始安装步骤仅适用于 Mac。
+
+如果沿用的模型映射在 high 思考强度下迟迟不返回，可在安装前设置 `$env:VIBE_LEARNING_EFFORT = 'low'` 再运行安装脚本；启动入口会记住此选项。默认仍为上游的 high，降低强度可能影响复杂问题的回答质量。
 
 ![首页：写一句想学的](docs/images/home.png)
 
@@ -54,7 +79,7 @@ curl -fsSL https://raw.githubusercontent.com/Tasihi89/vibe-learning/main/install
 - **花的是你 Claude Code 的额度**。每个回答都用 Opus 认真想，一个回答一般要一两分钟，比平时聊天花得多。
 - **学习记录**存在 `~/.vibe-learning/`，只在你的电脑上。
 - **AI 能碰什么**：能上网查资料；只读得到每个学习项目自己的文件夹；只能往项目的 `files/` 里存东西；不能运行命令。想让它讲你电脑上的代码、软件，在 Claude Code 里说「让 Vibe Learning 能读我电脑上的文件」（会先跟你说清楚风险）。
-- 目前只支持 Mac，页面和回答都是中文。
+- 上游原版支持 Mac；本地分支的 Windows 用法见本文开头。页面和回答都是中文。
 
 ## 更新和卸载
 

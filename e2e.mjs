@@ -3,14 +3,27 @@
 // 会真的问一次、开一次题，花学习者的额度。用临时数据目录另起一个服务来测，见 AGENTS.md。
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
+import { findBrowser } from './platform.mjs';
 const [base, q, outDir, waitSec = '150'] = process.argv.slice(2);
-const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const prof = fs.mkdtempSync(outDir + '/prof-');
-const p = spawn(chrome, ['--headless=new', '--remote-debugging-port=9333', '--user-data-dir=' + prof, '--window-size=1500,950', 'about:blank'], { stdio: 'ignore' });
+const chrome = findBrowser();
+if (!chrome) throw new Error('找不到 Chrome/Edge，请用 CHROME 指定路径。');
+fs.mkdirSync(outDir, { recursive: true });
+const prof = fs.mkdtempSync(path.join(path.resolve(outDir), 'prof-'));
+const p = spawn(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + prof, '--window-size=1500,950', 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+let ws;
+try {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let tabs;
-for (let i = 0; i < 50; i++) { try { tabs = await (await fetch('http://127.0.0.1:9333/json')).json(); if (tabs.length) break; } catch {} await sleep(200); }
-const ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl);
+for (let i = 0; i < 150; i++) {
+  try {
+    const port = fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0];
+    tabs = await (await fetch('http://127.0.0.1:' + port + '/json')).json();
+    if (tabs.some(t => t.type === 'page')) break;
+  } catch {} await sleep(200);
+}
+if (!tabs?.some(t => t.type === 'page')) throw new Error('Chrome 调试端口未就绪，请检查浏览器运行权限。');
+ws = new WebSocket(tabs.find((t) => t.type === 'page').webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener('open', r));
 let id = 0; const pend = new Map();
 ws.addEventListener('message', (m) => { const o = JSON.parse(m.data); if (o.id && pend.has(o.id)) { pend.get(o.id)(o.result); pend.delete(o.id); } });
@@ -31,9 +44,22 @@ for (;;) {
   const st = await ev(`JSON.stringify({pending:!!document.getElementById('pending'),qa:document.querySelectorAll('#main .qa').length,status:document.getElementById('ask-status').textContent,title:document.title})`);
   const o = JSON.parse(st || '{}');
   if (!o.pending && o.qa > 0) { console.log('answered in', Math.round((Date.now() - t0) / 1000), 's', st); break; }
-  if (Date.now() - t0 > Number(waitSec) * 1000) { console.log('timeout', st); break; }
+  if (Date.now() - t0 > Number(waitSec) * 1000) { await shot('e2e-timeout'); throw new Error('回答超时：' + st); }
 }
 await sleep(4000);
 await shot('e2e-3-done');
-console.log('final:', await ev(`JSON.stringify({title:document.title,crumb:document.getElementById('crumbs').textContent,figs:document.querySelectorAll('#main .view-fig').length,starters:document.querySelectorAll('.fq').length})`));
-ws.close(); p.kill(); fs.rmSync(prof, { recursive: true, force: true });
+const final = await ev(`({title:document.title,crumb:document.getElementById('crumbs').textContent,figs:document.querySelectorAll('#main .view-fig').length,starters:document.querySelectorAll('.fq').length})`);
+console.log('final:', JSON.stringify(final));
+if (!final.figs) throw new Error('回答未生成可视化，请检查 Claude 连接或返回格式。');
+} finally {
+// 让 Chrome 自己关掉子进程，避免 Windows 的配置文件锁遗留。
+if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({id:2147483646, method:'Browser.close'}));
+if (p.exitCode === null) {
+  const closed = new Promise(r => p.once('exit', r));
+  await Promise.race([closed, new Promise(r => setTimeout(r, 5000))]);
+  if (p.exitCode === null) { p.kill(); await closed; }
+}
+ws?.close();
+try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); }
+catch { console.warn('浏览器暂时占用测试目录，可在浏览器退出后清理：' + prof); }
+}
