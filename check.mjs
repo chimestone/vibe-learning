@@ -32,6 +32,8 @@ if (!chrome) {
 
 const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const col = (name) => { try { return fs.readdirSync(path.join(dir, 'data', name)).filter((n) => n.endsWith('.json')).map((n) => readJson(path.join(dir, 'data', name, n))).filter(Boolean); } catch { return []; } };
+const longLabel="缓存一致性 Cache Invalidation 与写入后的失效策略";
+const nodeFixture={t:"view",kind:"draw",title:"节点标签检查",svg:'<svg viewBox="0 0 300 80"><rect x="70" y="12" width="160" height="32" rx="4"/><text x="150" y="34" text-anchor="middle" font-size="16">'+longLabel+'</text></svg>'};
 const fixture = {
   id: 'zz-check', at: '9999-01-01T00:00:00Z', q: '（排版检查用的样例：11 种图）',
   marks: [{ start: 0, end: 5, text: '一句话回答' }],
@@ -79,6 +81,9 @@ const retells = [
     blocks: [{ t: 'text', md: '讲对了一半。' }, { t: 'view', kind: 'draw', title: '你讲的模型', alt: '一个框', svg: tinySvg('你讲的') }, { t: 'view', kind: 'draw', title: '改过来的模型', alt: '一个框', svg: tinySvg('改过来的'), kept: '9999-01-05T00:00:01Z' }] },
   { id: 'zz-r2', at: '9999-01-06T00:00:00Z', q: '为什么要先说结论？', thread: 'zz-rt', blocks: [{ t: 'text', md: '复述页里的追问。' }] },
 ];
+const wordFixture={...nodeFixture,kind:"steps",steps:[{md:"节点"},{md:"写入路径"}],svg:nodeFixture.svg.replace(longLabel,"缓存一致性 ConcurrentModificationException 的处理").replace("</svg>",'<g data-step="2"><line x1="230" y1="28" x2="256" y2="28"/><rect x="256" y="12" width="36" height="32"/></g></svg>')};
+fixture.blocks.push(nodeFixture,wordFixture);
+notes[0].blocks.push(nodeFixture,wordFixture);
 const qas = col('qa').concat([fixture], notes, retells);
 const DATA = { qa: qas };
 const KINDS = ['draw', 'steps', 'tree', 'web', 'flow', 'compare', 'cause', 'analogy', 'layers', 'instance', 'timeline', 'scale', 'formula'];
@@ -157,6 +162,7 @@ const runner = `<script>
       if (!sq.querySelector('.sq-arr')) out.push({ where: '学习流', kind: '时序图没画出箭头', detail: '' });
     }
     for (const svg of document.querySelectorAll('#stream .dw svg')) {
+      checkLabels(svg,where);
       if (svg.querySelector('script, image, foreignObject, [onclick]')) out.push({ where, kind: '画的图里脚本或外部资源没去掉', detail: '' });
       for (const m of svg.querySelectorAll('[marker-end]')) { const id = (m.getAttribute('marker-end').match(/#([^)]+)/) || [])[1]; if (!id || !svg.querySelector('[id="' + id + '"]')) out.push({ where, kind: '画的图里箭头找不到', detail: id || '' }); }
       if (svg.getBoundingClientRect().width > svg.closest('.view-fig').getBoundingClientRect().width + 2) out.push({ where, kind: '画的图比回答区宽', detail: '' });
@@ -205,8 +211,45 @@ const runner = `<script>
     if (pageOf(a) !== 1) out.push({ where: '边讲边画', kind: when + '，正文里话在图里的一步步的图跳回了第 ' + (pageOf(a) + 1) + ' 页', detail: '' });
     if (pageOf(cardSays()) !== 1) out.push({ where: '边讲边画', kind: when + '，侧栏卡片里的一步步的图跳回了第 ' + (pageOf(cardSays()) + 1) + ' 页', detail: '' });
   };
+  function checkLabels(svg,where){
+    const bounds=svg.getBoundingClientRect();
+    if(!bounds.width||!bounds.height)return;
+    const visible=[];
+    for(const label of svg.querySelectorAll('text')){
+      const box=label.getBoundingClientRect();
+      if((label._layoutOwner || label.textContent.includes('Cache Invalidation')) && box.width && getComputedStyle(label).visibility!=='hidden'){
+        const owner=(label._layoutOwner || label.parentElement.querySelector('rect')).getBoundingClientRect();
+        if(box.left<owner.left-.5 || box.right>owner.right+.5 || box.top<owner.top-.5 || box.bottom>owner.bottom+.5)out.push({where,kind:'长标签越出所属节点',detail:text(label)});
+      }
+      if(!box.width||!box.height||getComputedStyle(label).visibility==='hidden'||label.closest('defs,.st-off'))continue;
+      if(box.left<bounds.left-2||box.right>bounds.right+2||box.top<bounds.top-2||box.bottom>bounds.bottom+2)out.push({where,kind:'图中文字出界',detail:text(label)});
+      for(const other of visible){
+        const w=Math.min(box.right,other.box.right)-Math.max(box.left,other.box.left);
+        const h=Math.min(box.bottom,other.box.bottom)-Math.max(box.top,other.box.top);
+        if(w>3 && h>Math.min(box.height,other.box.height)*.4)out.push({where,kind:'图中文字相撞',detail:text(other.label)+' / '+text(label)});
+      }
+      visible.push({label,box});
+    }
+  }
   const steps = [
     () => checkStream(),
+    () => {
+      for(const widget of document.querySelectorAll('#stream .st')){
+        const dots=Array.from(widget.querySelectorAll('.st-dot')),initial=dots.find(b=>b.classList.contains('on'));
+        for(const [i,dot] of dots.entries()){dot.click();for(const svg of widget.querySelectorAll('.dw svg'))checkLabels(svg,'分步图第 '+(i+1)+' 步');}
+        initial?.click();
+      }
+    },
+    () => {
+      const form=document.getElementById('ask-form'),input=form.querySelector('textarea'),button=form.querySelector('[data-newline]');
+      if(!button || !document.querySelector('a[href="api/archive"]')){out.push({where:'提问框',kind:'缺少换行或整理入口',detail:''});return;}
+      // 离线检查页关闭了主提问框。只在此用例模拟已连接时的可编辑状态。
+      const disabled=input.disabled;input.disabled=false;button.disabled=false;
+      input.value='甲乙';input.setSelectionRange(1,1);button.click();
+      if(input.value!=='甲\\n乙'||document.activeElement!==input)out.push({where:'提问框',kind:'换行未保留选区或焦点',detail:input.value});
+      input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));input.disabled=disabled;button.disabled=disabled;
+      for(const card of document.querySelectorAll('.card-foot'))if(!card.querySelector('[data-newline]')||!card.querySelector('[data-card-send]'))out.push({where:'备注',kind:'缺少追问按钮',detail:''});
+    },
     () => {
       // 一张图分几页亮出来：只有一张图；第一页只有底子，翻一页多一样，只在第 2 页的那圈到第 3 页藏起来；最后停在第 2 页，看重画后还在不在
       const st = layer();
@@ -695,13 +738,13 @@ const runner = `<script>
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-check-'));
 const file = path.join(tmp, 'index.html');
-fs.writeFileSync(file, pageHtml.replace('<div class="app"', probe + '\n<div class="app"').replace(/<\/html>\s*$/, runner + '\n</html>\n'));
+fs.writeFileSync(file, pageHtml.replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, () => runner + '\n</html>\n'));
 
 let total = 0;
 for (const [label, size] of [['宽屏', '1500,900'], ['中等窗口', '1143,1000'], ['大屏', '2048,1100'], ['手机', '390,844']]) {
   let dom = '';
   try {
-    dom = execFileSync(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${path.join(tmp, label)}`, `--window-size=${size}`, '--virtual-time-budget=20000', '--dump-dom', pathToFileURL(file).href],
+    dom = execFileSync(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${path.join(tmp, label)}`, `--window-size=${size}`, '--virtual-time-budget=35000', '--dump-dom', pathToFileURL(file).href],
       { windowsHide: true, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'], timeout: 120000 });
   } catch (e) {
     console.error(`${label}：Chrome 没跑完（${e.message.split('\n')[0]}）`);

@@ -40,7 +40,9 @@ test('Windows: 安装、中文空格路径、后台启停、流式问答和持�
       const settings = JSON.parse(process.argv[process.argv.indexOf('--settings')+1]);
       if (!settings.disableAllHooks || settings.autoMemoryEnabled !== false || settings.claudeMdExcludes[0] !== '**') process.exit(2);
       if (p === 'wait') { fs.writeFileSync('running-pid',String(process.pid)); setTimeout(()=>{},60000); return; }
-      const answer = p === 'Windows smoke' ? '中文流式回答 & % " test' : JSON.stringify({title:'Windows 测试', scope:'测试', brief:'本地替身', starters:['为什么？']});
+      const answer = p.includes('把资料拆成独立概念提议') ? JSON.stringify([{title:'缓存',content:'缓存保存常用数据。',intent:'新概念',action:'新建',reason:'独立概念'}])
+        : p.includes('以下笔记片段仅为参考资料') ? JSON.stringify({t:'text',md:'旧笔记介绍了缓存。',sources:[{id:'s1',kind:'归纳'}]})
+        : p === 'Windows smoke' ? '中文流式回答 & % " test' : JSON.stringify({title:'Windows 测试', scope:'测试', brief:'本地替身', starters:['为什么？']});
       console.log(JSON.stringify({type:'stream_event', event:{type:'content_block_delta',delta:{type:'text_delta',text:answer}}}));
       console.log(JSON.stringify({type:'result',subtype:'success',is_error:false,result:answer}));
     });
@@ -87,6 +89,35 @@ test('Windows: 安装、中文空格路径、后台启停、流式问答和持�
     const payload = { q:'中文', at:new Date().toISOString(), blocks:[{t:'text',md:'持久化'}] };
     const saved = await (await request(base + '/' + slug + '/api/add?col=qa', {method:'POST',headers,body:JSON.stringify(payload)})).json();
     assert.equal(JSON.parse(fs.readFileSync(path.join(data,slug,'data','qa',saved.id+'.json'),'utf8')).q,'中文');
+    const api = async (name, body, method=body?'POST':'GET') => {
+      const url = name.startsWith('/')?base+name:base+'/'+slug+'/api/'+name;
+      const response = await request(url,{method,headers,body:body?JSON.stringify(body):undefined});
+      assert.ok(response.ok,name+' '+response.status);
+      return response.json();
+    };
+    const libraryDir=path.join(temp,'笔记库');fs.mkdirSync(libraryDir);
+    await api('/api/vault',{root:libraryDir,confirm:true,retrieval:true});
+    assert.match(await (await request(base+'/'+slug+'/api/archive')).text(),/确认写入/);
+    await api('archive-enroll',{enabled:true});
+    await api('archive-analyze',{id:saved.id});
+    let proposal;
+    for(let attempt=0;attempt<100 && !proposal;attempt++){
+      proposal=(await api('archive-items')).items[0].proposals[0];
+      if(!proposal)await new Promise(resolve=>setTimeout(resolve,50));
+    }
+    assert.ok(proposal,'候选已分析');
+    const plan=await api('archive-preview',{refs:[{id:proposal.id,version:proposal.version}]});
+    await api('archive-commit',{id:plan.id});
+    const answer=await request(base+'/'+slug+'/api/ask',{method:'POST',headers,body:JSON.stringify({tools:false,qaId:'cited',question:'缓存',turns:[{content:'缓存是什么'}]})});
+    const last=JSON.parse((await answer.text()).trim().split('\n').at(-1));
+    assert.ok(last.receipt);
+    await api('doc?path=qa/cited',{id:'cited',q:'缓存',receipt:last.receipt,blocks:[JSON.parse(last.text)],citations:[{snapshotId:'forged'}]},'PUT');
+    const cited=(await api('doc?path=qa/cited')).data;
+    assert.equal(cited.citations.length,1);
+    assert.notEqual(cited.citations[0].snapshotId,'forged');
+    assert.ok(!Object.hasOwn(cited.citations[0],'text'));
+    assert.equal((await api('citation?qaId=cited&number=1')).kind,'归纳');
+    assert.match((await api('note-current?qaId=cited&number=1')).text,/缓存保存常用数据/);
     command('serve.mjs', 'stop');
     command('serve.mjs');
     assert.equal((await (await request(base + '/api/home')).json()).topics.length, 1);

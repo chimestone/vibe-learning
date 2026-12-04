@@ -5,47 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 /* 首页：开新项目的输入框，下面是学过的项目。颜色、字体和学习页一样 */
-:root {
-  color-scheme: light dark;
-  --paper: #F2F4F7;
-  --sheet: #FFFFFF;
-  --ink: #16202B;
-  --ink-2: #465363;
-  --ink-3: #7A8491;
-  --rule: #DCE1E7;
-  --accent: #2E44C6;
-  --accent-ink: #FFFFFF;
-  --accent-soft: #E8EBFB;
-  --marker: #FFE07A;
-  --marker-ink: #352A00;
-  --sel: rgba(46, 68, 198, .18);
-  --ok: #1C7A51;
-  --ok-soft: #DDF1E6;
-  --code-bg: #EDF0F4;
-  --r-contains: #2E44C6;
-  --r-isa: #6B4FBB;
-  --r-needs: #0F7B8A;
-  --r-causes: #B4590A;
-  --r-contrast: #B3261E;
-  --r-extends: #1C7A51;
-  --r-example: #7A8491;
-  --shadow: 0 1px 2px rgba(22, 32, 43, .05), 0 8px 28px rgba(22, 32, 43, .07);
-  --f-display: "Noto Serif SC", "Songti SC", "STSong", serif;
-  --f-body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --r: 10px;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0F141A; --sheet: #161C24; --ink: #E3E8EE; --ink-2: #A8B2BE; --ink-3: #737E8A; --rule: #27303B;
-    --accent: #8D9CFF; --accent-ink: #0F141A; --accent-soft: #222A4D;
-    --marker: #D8B43F; --marker-ink: #171200; --sel: rgba(141, 156, 255, .32);
-    --ok: #5BC693; --ok-soft: #163126;
-    --code-bg: #1C242E;
-    --r-contains: #8D9CFF; --r-isa: #B9A4F5; --r-needs: #5CC3D1; --r-causes: #F0A35E; --r-contrast: #F2867C; --r-extends: #5BC693; --r-example: #9AA4B0;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .35);
-  }
-}
+/*__THEME__*/
 html, body { margin: 0; min-height: 100%; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -67,12 +27,12 @@ h1 { margin: 0 0 22px; text-align: center; font: 600 30px/1.3 var(--f-display); 
 .status { margin: 10px 4px 0; color: var(--ink-3); font-size: 13px; }
 /* 学过的项目：一张一张的卡片，最近问过的在前 */
 .list-h { margin: 52px 4px 12px; color: var(--ink-3); font-size: 13px; font-weight: 500; }
-.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 22px 12px; }
-.proj { display: flex; flex-direction: column; gap: 6px; min-height: 118px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--sheet); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.list { display: grid; grid-template-columns: repeat(auto-fill, min(100%, 248px)); gap: 22px 12px; }
+.proj { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; height: 148px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--card-radius); background: var(--sheet); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
 .proj:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--rule)); box-shadow: var(--shadow); transform: translateY(-1px); }
-.proj b { font-size: 15.5px; font-weight: 600; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.proj p { margin: 0; flex: 1; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.proj span { color: var(--ink-3); font-size: 12.5px; }
+.proj b { flex: none; overflow-wrap: anywhere; font-size: 15.5px; font-weight: 600; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.proj p { margin: 0; min-height: 0; overflow-wrap: anywhere; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.proj span { margin-top: auto; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-3); font-size: 12.5px; }
 /* 一门课：几集收成一张卡片，底下露出后面一张卡片的边，像一叠。
    后面那张比前面窄过圆角（左右各缩 14px），前面的圆角处不会露出它的角；只放一张，两张会在角上出「耳朵」，显得乱（2026-11-08）。
    它放在卡片底下（z-index -1），所以悬停时卡片不位移（位移会把它罩进卡片里） */
@@ -81,7 +41,7 @@ h1 { margin: 0 0 22px; text-align: center; font: 600 30px/1.3 var(--f-display); 
 .proj.stack::before { content: ''; position: absolute; z-index: -1; left: 14px; right: 14px; top: 12px; bottom: -9px; border: 1px solid var(--rule); border-radius: 12px; background: color-mix(in srgb, var(--sheet) 45%, var(--paper)); }
 .proj small { color: var(--ink-3); font-size: 12.5px; font-weight: 500; }
 /* 删除：平时不露，鼠标移到卡片上才出来，在卡片右下角；点一下变成红字「确定删除」，再点才删（2026-11-18） */
-.pw { position: relative; display: grid; }
+.pw { position: relative; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .pdel { position: absolute; right: 12px; bottom: 13px; border: 0; background: var(--sheet); padding: 2px 4px; cursor: pointer; color: var(--ink-3); font: inherit; font-size: 12.5px; visibility: hidden; }
 .pdel:hover, .pdel.arm { color: var(--r-contrast); }
 .pdel.arm { font-weight: 600; }
@@ -96,8 +56,8 @@ h1 { margin: 0 0 22px; text-align: center; font: 600 30px/1.3 var(--f-display); 
 .course-head h1 { text-align: left; margin: 14px 0 6px; }
 .course-head p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
 /* 思维模型：在复述页里收进来的图，所有项目的，最近收的在前。点一张回到它在复述页里的那个回答 */
-.mlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
-.model { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 12px; border: 1px solid var(--rule); border-radius: 14px; background: var(--sheet); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.mlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.model { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 12px; border: 1px solid var(--rule); border-radius: var(--card-radius); background: var(--sheet); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
 .model:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--rule)); box-shadow: var(--shadow); transform: translateY(-1px); }
 .model b { font-size: 15px; font-weight: 600; line-height: 1.4; }
 .model span { color: var(--ink-3); font-size: 12.5px; }
@@ -107,6 +67,7 @@ h1 { margin: 0 0 22px; text-align: center; font: 600 30px/1.3 var(--f-display); 
 .starters button { padding: 7px 14px; border: 1px solid var(--rule); border-radius: 999px; background: var(--sheet); color: var(--ink-2); font: inherit; font-size: 14px; cursor: pointer; transition: border-color .15s, color .15s; }
 .starters button:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)); color: var(--ink); }
 .dw svg { display: block; width: 100%; height: auto; max-height: 300px; overflow: visible; fill: var(--ink); font-family: var(--f-body); font-size: 14px; }
+
 </style>
 
 <main class="home" id="home">
@@ -115,7 +76,7 @@ h1 { margin: 0 0 22px; text-align: center; font: 600 30px/1.3 var(--f-display); 
   <form class="ask-row" id="new">
     <label for="q" hidden>想学什么</label>
     <textarea id="q" rows="1" placeholder="想学什么？" autofocus></textarea>
-    <button type="submit" class="send" id="go" title="开始（Enter）" aria-label="开始"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="newline" data-newline>换行</button><button type="submit" class="send" id="go" title="开始（Enter）" aria-label="开始"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </form>
   <div class="starters" id="starters" hidden></div>
   <p class="status" id="status" hidden></p>
@@ -127,6 +88,26 @@ h1 { margin: 0 0 22px; text-align: center; font: 600 30px/1.3 var(--f-display); 
 <script>
 (() => {
   'use strict';
+  function keyClick(button){
+    if(!button || button.disabled)return;
+    button.classList.add('key-active');
+    setTimeout(()=>button.classList.remove('key-active'),180);
+    button.click();
+  }
+  function newline(input) {
+    input.setRangeText('\n',input.selectionStart,input.selectionEnd,'end');
+    input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();
+  }
+  document.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-newline]');if(!btn)return;
+    newline(btn.closest('.card-foot,form').querySelector('textarea'));
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('textarea') && e.key==='Enter' && e.shiftKey && !e.isComposing && e.keyCode!==229){
+      const btn=e.target.closest('.card-foot,form')?.querySelector('[data-newline]');
+      if(btn){e.preventDefault();keyClick(btn);}
+    }
+  });
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   let data = { topics: [], models: [], page: 0 };
@@ -223,7 +204,7 @@ h1 { margin: 0 0 22px; text-align: center; font: 600 30px/1.3 var(--f-display); 
     $('new').hidden = true;
     $('models').hidden = true;
     $('course-head').hidden = false;
-    $('course-head').innerHTML = '<a class="back" href="/"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>我的学习</a>' +
+    $('course-head').innerHTML = '<a class="btn" href="/"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>我的学习</a>' +
       '<h1>' + esc(c.name) + '</h1><p>' + [c.teacher, ls.length ? ls.length + ' 集' : '', hours(ls)].filter(Boolean).map(esc).join(' · ') + '</p>';
     $('projects').hidden = false;
     $('projects').querySelector('.list-h').hidden = true;
@@ -272,7 +253,7 @@ h1 { margin: 0 0 22px; text-align: center; font: 600 30px/1.3 var(--f-display); 
   const fit = () => { q.style.height = 'auto'; q.style.height = Math.min(200, q.scrollHeight + 2) + 'px'; };
   q.addEventListener('input', fit);
   q.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); start(); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); keyClick($('go')); }
   });
   $('new').addEventListener('submit', (e) => { e.preventDefault(); start(); });
   // 起步的问题：点一个，填进输入框，直接开始
@@ -294,7 +275,7 @@ h1 { margin: 0 0 22px; text-align: center; font: 600 30px/1.3 var(--f-display); 
     if (!text || busy) return;
     busy = true;
     $('go').disabled = true;
-    say('');
+    say('正在创建学习项目…');
     try {
       const r = await fetch('/api/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: text }) });
       const j = await r.json();

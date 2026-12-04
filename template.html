@@ -4,49 +4,8 @@
 <link rel="stylesheet" href="/_vendor/katex/katex.min.css">
 <style>
 /* 学习页：一问一答。学习者问，Claude 答，每个回答配一张图。别的都不要。 */
-:root {
-  color-scheme: light dark;
-  --paper: #F2F4F7;
-  --sheet: #FFFFFF;
-  --ink: #16202B;
-  --ink-2: #465363;
-  --ink-3: #7A8491;
-  --rule: #DCE1E7;
-  --accent: #2E44C6;
-  --accent-ink: #FFFFFF;
-  --accent-soft: #E8EBFB;
-  --marker: #FFE07A;
-  --marker-ink: #352A00;
-  --sel: rgba(46, 68, 198, .18);
-  --ok: #1C7A51;
-  --ok-soft: #DDF1E6;
-  --code-bg: #EDF0F4;
-  --r-contains: #2E44C6;
-  --r-isa: #6B4FBB;
-  --r-needs: #0F7B8A;
-  --r-causes: #B4590A;
-  --r-contrast: #B3261E;
-  --r-extends: #1C7A51;
-  --r-example: #7A8491;
-  --shadow: 0 1px 2px rgba(22, 32, 43, .05), 0 8px 28px rgba(22, 32, 43, .07);
-  --f-display: "Noto Serif SC", "Songti SC", "STSong", serif;
-  --f-body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
-  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --r: 10px;
-  /* 窗口比 1440 宽时，问答区按窗口宽度等比放大，最多 1.3 倍：排版和 1440 时一模一样，字和图跟着变大 */
-  --z: clamp(1, 100vw / 1440px, 1.3);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0F141A; --sheet: #161C24; --ink: #E3E8EE; --ink-2: #A8B2BE; --ink-3: #737E8A; --rule: #27303B;
-    --accent: #8D9CFF; --accent-ink: #0F141A; --accent-soft: #222A4D;
-    --marker: #D8B43F; --marker-ink: #171200; --sel: rgba(141, 156, 255, .32);
-    --ok: #5BC693; --ok-soft: #163126;
-    --code-bg: #1C242E;
-    --r-contains: #8D9CFF; --r-isa: #B9A4F5; --r-needs: #5CC3D1; --r-causes: #F0A35E; --r-contrast: #F2867C; --r-extends: #5BC693; --r-example: #9AA4B0;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .35);
-  }
-}
+/*__THEME__*/
+:root { --z: clamp(1, 100vw / 1440px, 1.3); }
 /* 页的颜色：学习者给重点备注页标的色。--tc 是很淡的底色，--te 是同色深一点，用在细线和圆点上。黄色留给标记，不在这里。
    颜色都是平的，不用渐变：备注页顶上引用那段放进一个圆角色块；侧栏卡片、地图里那一页的块整块上色；页面背景不动 */
 [data-tag="red"] { --tc: #FEEBEC; --te: #E5484D; }
@@ -75,10 +34,10 @@ body { height: 100%; margin: 0; overflow: hidden; background: var(--paper); colo
 ::selection { background: var(--sel); }
 button, textarea, input { font: inherit; color: inherit; }
 a { color: var(--accent); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: var(--focus); outline-offset: 2px; border-radius: 4px; }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .hint { font-size: 12.5px; color: var(--ink-3); margin: 0; line-height: 1.6; }
-.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink); padding: 6px 13px; border-radius: 8px; font-size: 13.5px; line-height: 1.35; cursor: pointer; }
+
 .btn:hover { border-color: var(--ink-3); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.sm { padding: 4px 10px; font-size: 12.5px; }
@@ -99,7 +58,7 @@ a { color: var(--accent); }
 .app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
 .btn.home { display: grid; place-items: center; width: 34px; height: 32px; padding: 0; text-decoration: none; color: var(--ink-2); }
 .btn.home:hover { color: var(--ink); }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--rule); background: var(--sheet); }
+
 .crumbs { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; white-space: nowrap; }
 .crumb { border: 0; background: none; padding: 2px 6px; border-radius: 6px; cursor: pointer; font: 700 18px/1.3 var(--f-display); color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .crumb:hover { background: var(--code-bg); }
@@ -546,6 +505,8 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+.dw text.on-marker{fill:#20252d!important}.source-fragment{border-inline-start:3px solid var(--accent);padding-inline-start:12px}[data-source]::before{content:attr(aria-label)}[data-source][aria-expanded=true]{outline:2px solid var(--accent)}.st-current:not(.st-off){filter:drop-shadow(0 0 1px var(--accent))}
 </style>
 
 <div class="app" id="app">
@@ -556,6 +517,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     <nav class="parts-nav" id="parts-nav" aria-label="这一集分几段" hidden><button type="button" data-part="pre">预习</button><button type="button" data-part="learn">学</button><button type="button" data-part="review">复习</button></nav>
     <button type="button" class="btn" id="btn-video" hidden>视频</button>
     <button type="button" class="btn" id="btn-retells" data-go="~r" hidden>复述</button>
+    <a class="btn" href="api/archive">整理</a>
     <button type="button" class="btn" id="btn-map" title="所有页和问题画成一张地图">地图</button>
   </header>
 
@@ -567,7 +529,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
           <label class="sr" for="ask-input">你的问题</label>
           <textarea id="ask-input" rows="1" placeholder="想到什么就问"></textarea>
           <button type="button" class="send stop" id="btn-stop" title="停止回答" aria-label="停止回答" hidden><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg></button>
-          <button type="submit" class="send" id="btn-send" title="问（Enter）" aria-label="问"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button type="button" class="newline" data-newline>换行</button><button type="submit" class="send" id="btn-send" title="问（Enter）" aria-label="问"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
         <p class="hint" id="ask-status"></p>
       </div></div>
@@ -589,6 +551,28 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
 <script>
 (() => {
   'use strict';
+  function keyClick(button){
+    if(!button || button.disabled)return;
+    button.classList.add('key-active');
+    setTimeout(()=>button.classList.remove('key-active'),180);
+    button.click();
+  }
+  function newline(input) {
+    input.setRangeText('\n',input.selectionStart,input.selectionEnd,'end');
+    input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();
+  }
+  document.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-newline]');if(!btn)return;
+    const input=btn.closest('.card-foot,form').querySelector('textarea');
+    if(input.classList.contains('card-input'))activate(input.dataset.t);
+    newline(input);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('textarea') && e.key==='Enter' && e.shiftKey && !e.isComposing && e.keyCode!==229){
+      const btn=e.target.closest('.card-foot,form')?.querySelector('[data-newline]');
+      if(btn){e.preventDefault();keyClick(btn);}
+    }
+  });
   const $ = (id) => document.getElementById(id);
   // 项目本身。刚开的项目，后台起好标题和底稿后会换成新的（见 topicChanged）
   let TOPIC = JSON.parse($('topic-data').textContent);
@@ -786,8 +770,9 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     // 自己画的图：清理掉脚本、外部资源，只留 SVG 本身
     draw(v) {
       const src = String(v.svg || '');
-      if (!window.DOMPurify || !/^\s*<svg[\s>]/i.test(src)) return '';
+      if (!window.DOMPurify || !/^\s*<svg[\s>]/i.test(src)) return '<p class="hint">'+esc(v.alt||v.title||'')+'</p>';
       const svg = DOMPurify.sanitize(src, { USE_PROFILES: { svg: true, svgFilters: true }, FORBID_TAGS: ['style', 'image', 'foreignObject', 'a', 'script'] });
+      if(!/<(?:path|rect|text|circle|ellipse|line|polyline|polygon|use)\b/i.test(svg))return '<p class="hint">'+esc(v.alt||v.title||'图形无可显示内容')+'</p>';
       return '<div class="dw">' + svg + '</div>';
     },
     formula(v) {
@@ -811,6 +796,127 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   }
   // 画进页面以后：每张图里的 id 加上前缀（几张图都叫 arrow 也不会串）；宽度不超过它画的宽度
   let idSeq = 0;
+  // 用浏览器实际字体测量。只给简单的单行标签断行，保留作者排过的 tspan。
+  const labelLayouts=new WeakMap();
+  function fitLabels(svg) {
+    const view=svg.viewBox.baseVal;
+    if(!view.width || !svg.getBoundingClientRect().width)return;
+    const labels=[...svg.querySelectorAll('text')];
+    const signature=labels.map(el=>getComputedStyle(el).font).join('|');
+    const prior=labelLayouts.get(svg);
+    if(prior?.signature===signature)return;
+    if(prior)prior.restore();
+    const attrs=[...svg.querySelectorAll('[y],[cy],[y1],[y2],[height]')].map(el=>[el,...['y','cy','y1','y2','height'].map(k=>[k,el.getAttribute(k)])]);
+    const originals=labels.filter(el=>!el.children.length).map(el=>[el,el.textContent]);
+    const vb=svg.getAttribute('viewBox');
+    let scaledGroup=null;const textTransforms=new Map();
+    labelLayouts.set(svg,{signature,restore(){
+      if(scaledGroup)scaledGroup.replaceWith(...scaledGroup.childNodes);
+      for(const [text,transform] of textTransforms){if(transform===null)text.removeAttribute('transform');else text.setAttribute('transform',transform);}
+      svg.setAttribute('viewBox',vb);
+      for(const [el,...values] of attrs)for(const [k,v] of values){if(v!==null)el.setAttribute(k,v);}
+      for(const [el,text] of originals)el.textContent=text;
+    }});
+    const columns=new Map(),centers=new Map();let verticalScale=1;
+    for(const label of svg.querySelectorAll('text:not([transform])')){
+      if(label.children.length || label.closest('defs') || !label.textContent.trim())continue;
+      const x=label.x.baseVal[0]?.value, y=label.y.baseVal[0]?.value;
+      if(!Number.isFinite(x)||!Number.isFinite(y))continue;
+      const rects=[...label.parentElement.children].filter(el=>el.tagName==='rect' && !el.hasAttribute('transform'));
+      const owner=rects.map(el=>({el,b:el.getBBox()})).filter(({b})=>x>=b.x && x<=b.x+b.width && y>b.y && y<b.y+b.height).sort((a,b)=>a.b.width-b.b.width)[0];
+      label._layoutOwner=owner?.el;
+      label.classList.toggle('on-marker',!!owner && (owner.el.style.fill||owner.el.getAttribute('fill'))==='var(--marker)');
+      let box=owner?.b;
+      const left=box?box.x:view.x,right=left+(box?box.width:view.width);
+      const anchor=getComputedStyle(label).textAnchor;
+      const width=(anchor==='middle'?2*Math.min(x-left,right-x):anchor==='end'?x-left:right-x)-6;
+      const height=parseFloat(getComputedStyle(label).fontSize)*1.18;
+      const key=label.parentElement;
+      if(!columns.has(key))columns.set(key,new Map());
+      const column=columns.get(key),previous=column.get(x);
+      let baseline=y;
+      if(!box && previous && y>previous.y && y-previous.y<=height*1.6){
+        baseline=Math.max(y,previous.last+height);
+        label.setAttribute('y',baseline);
+      }
+      column.set(x,{y,last:baseline});
+      if(width<16 || label.getComputedTextLength()<=width){
+        if(box){
+          const ink=label.getBBox();
+          const dy=Math.max(0,box.y+1-ink.y)-Math.max(0,ink.y+ink.height-box.y-box.height+1);
+          if(dy)label.setAttribute('y',y+dy);
+        }
+        continue;
+      }
+      const original=label.textContent;
+      const words=original.match(/[a-zA-Z0-9_]+|./gu)||[];
+      const lines=[];let line='';
+      for(const word of words){
+        label.textContent=word;
+        const pieces=label.getComputedTextLength()>width?Array.from(word):[word];
+        for(const piece of pieces){
+          label.textContent=line+piece;
+          if(line && label.getComputedTextLength()>width){lines.push(line);line=piece;}else line+=piece;
+        }
+      }
+      lines.push(line);
+      if(!box)column.set(x,{y,last:baseline+(lines.length-1)*height});
+      if(box && box.height>0){
+        verticalScale=Math.max(verticalScale,(height*lines.length+8)/box.height);
+        centers.set(label,box.y+box.height/2);
+      }
+      label.replaceChildren();
+      for(const [i,text] of lines.entries()){
+        const span=document.createElementNS(svg.namespaceURI,'tspan');span.setAttribute('x',x);
+        span.setAttribute('y',box?box.y+(box.height-height*lines.length)/2+height*(i+.83):baseline+height*i);
+        span.textContent=text;label.append(span);
+      }
+    }
+      // Keep free captions clear of straight connectors in the same coordinate system.
+    function crosses(line,b,dy){
+      const x=line.x1.baseVal.value,y=line.y1.baseVal.value;
+      const dx=line.x2.baseVal.value-x,dyLine=line.y2.baseVal.value-y;
+      let lo=0,hi=1;
+      for(const [p,d,min,max] of [[x,dx,b.x-2,b.x+b.width+2],[y,dyLine,b.y+dy-2,b.y+dy+b.height+2]]){
+        if(!d){if(p<min||p>max)return false;continue;}
+        const a=(min-p)/d,z=(max-p)/d;
+        lo=Math.max(lo,Math.min(a,z));hi=Math.min(hi,Math.max(a,z));
+      }
+      return lo<=hi;
+    }
+    for(const text of labels){
+      if(text._layoutOwner || text.hasAttribute('transform') || text.closest('defs'))continue;
+      const peers=[...text.parentElement.children],lines=peers.filter(el=>el.localName==='line'&&!el.hasAttribute('transform'));
+      const b=text.getBBox();
+      if(!lines.some(line=>crosses(line,b,0)))continue;
+      const occupied=peers.filter(el=>el!==text && ['text','rect'].includes(el.localName)).map(el=>el.getBBox());
+      for(const dy of [6,-6,12,-12,18,-18,24,-24]){
+        const top=b.y+dy,bottom=top+b.height;
+        if(top<view.y || bottom>view.y+view.height || lines.some(line=>crosses(line,b,dy)))continue;
+        if(occupied.some(o=>b.x<o.x+o.width && b.x+b.width>o.x && top<o.y+o.height && bottom>o.y))continue;
+        textTransforms.set(text,null);text.setAttribute('transform','translate(0 '+dy+')');break;
+      }
+    }
+  // Stretch all geometry together so paths and arrowheads stay attached to their nodes.
+    if(verticalScale>1){
+      scaledGroup=document.createElementNS(svg.namespaceURI,'g');
+      scaledGroup.setAttribute('transform','scale(1 '+verticalScale+')');
+      for(const el of [...svg.children])if(!['defs','title','desc'].includes(el.localName))scaledGroup.append(el);
+      svg.append(scaledGroup);
+      view.y*=verticalScale;view.height*=verticalScale;
+      for(const text of labels){
+        const anchor=centers.get(text)??text.y.baseVal[0]?.value??0;
+        const original=text.getAttribute('transform');if(!textTransforms.has(text))textTransforms.set(text,original);
+        text.setAttribute('transform',(original||'')+' translate(0 '+anchor+') scale(1 '+(1/verticalScale)+') translate(0 '+(-anchor)+')');
+      }
+    }
+  }
+  function remeasureLabels(){document.querySelectorAll('.dw svg').forEach(fitLabels);}
+  window.addEventListener('resize',remeasureLabels);
+  document.fonts?.addEventListener('loadingdone',remeasureLabels);
+  const fontChanges=new MutationObserver(remeasureLabels);
+  fontChanges.observe(document.head,{childList:true,subtree:true,characterData:true});
+  for(const el of [document.documentElement,document.body])fontChanges.observe(el,{attributes:true,attributeFilter:['style','class']});
   function fixDrawings(root) {
     root.querySelectorAll('.dw svg').forEach((svg) => {
       if (svg.dataset.fixed) return;
@@ -819,6 +925,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       if (vb.length === 4 && vb[2] > 0) svg.style.maxWidth = vb[2] + 'px';
       svg.removeAttribute('width');
       svg.removeAttribute('height');
+      fitLabels(svg);
       const pre = 'd' + (++idSeq) + '-';
       const map = {};
       svg.querySelectorAll('[id]').forEach((el) => { map[el.id] = pre + el.id; el.id = pre + el.id; });
@@ -1087,7 +1194,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     question = String(question || '').trim();
     if (!question || !ready()) return;
     const draft = S.draft && S.draft.t === t ? S.draft : null;
-    const p = { q: question, t, anchor: draft ? draft.anchor : null, retell: draft && !pageQAs(t).length ? draft.retell || null : null, card: !!opt.card, near: !t && !opt.card ? nearLesson() : null, text: '', status: '', started: Date.now(), ctl: new AbortController() };
+    const p = { qaId:newId(), q: question, t, anchor: draft ? draft.anchor : null, retell: draft && !pageQAs(t).length ? draft.retell || null : null, card: !!opt.card, near: !t && !opt.card ? nearLesson() : null, text: '', status: '', started: Date.now(), ctl: new AbortController() };
     S.pending = p;
     if (p.card) { delete S.inputs[t]; S.active = t; } else { $('ask-input').value = ''; autosize(); }
     renderStream(!p.card && !p.near);
@@ -1097,7 +1204,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const tick = setInterval(renderPendingStatus, 1000);
     try {
       const r = await S.sample([{ role: 'user', content: buildPrompt(question, t, p.card, p.near) }], {
-        signal: p.ctl.signal,
+        qaId:p.qaId, question, selection:(p.anchor||headOf(t)?.anchor)?.text||'', signal: p.ctl.signal,
         onText: ({ text }) => {
           p.text = text;
           p.status = ''; // 查完资料开始写了
@@ -1109,9 +1216,11 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
           if (reset) { p.text = ''; renderPending(); } else renderPendingStatus();
         },
       });
+      p.receipt=r.receipt;if(r.invalid)toast('部分来源未能核对');
       const objs = parseObjects(r.text);
       await settle(p, toBlocks(objs, objs.length ? '' : r.text));
     } catch (e) {
+      p.receipt=e?.receipt;
       const code = (e && e.code) || 'upstream_error';
       const blocks = toBlocks(parseObjects((e && e.text) || p.text), '');
       if (blocks.length && code !== 'cancelled') await settle(p, blocks, true);
@@ -1130,7 +1239,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   }
   async function settle(p, blocks, interrupted) {
     S.pending = null;
-    const qa = { id: newId(), at: now(), q: p.q, thread: p.t || undefined, near: p.near || undefined, anchor: p.anchor || undefined, retell: p.retell || undefined, blocks, interrupted: interrupted || undefined };
+    const qa = { receipt:p.receipt, id:p.qaId, at: now(), q: p.q, thread: p.t || undefined, near: p.near || undefined, anchor: p.anchor || undefined, retell: p.retell || undefined, blocks, interrupted: interrupted || undefined };
     for (const k of Object.keys(S.stepAt)) if (k.startsWith('pending:')) { S.stepAt[qa.id + ':' + k.slice(8)] = S.stepAt[k]; delete S.stepAt[k]; }
     S.qas.push(qa);
     if (S.draft && S.draft.t === p.t) S.draft = null;
@@ -1160,6 +1269,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   // class 后面跟什么都认（layer、says……）：以前只认 layer，话画在图里的一步步的图一重画（比如点「问 Claude」）就跳回第一页
   const keySteps = (h, key) => h.replace(/<div class="st(?: [^"]*)?">/, (m) => m.slice(0, -1) + ' data-key="' + esc(key) + '">');
   const keyedBlockHTML = (b, key) => (b && b.t === 'view' && b.kind === 'steps' ? keySteps(blockHTML(b, key), key) : blockHTML(b, key));
+  function citationButtons(qa,i){return arr(qa.citations).filter(c=>c.block===i).map(c=>'<button type="button" class="btn sm" data-source="'+esc(qa.id)+'" data-number="'+esc(c.number)+'" aria-label="依据 '+esc(c.number)+'"></button>').join('');}
   function qaHTML(qa) {
     // 旧数据里「换个角度」加上的图，接在原回答后面
     const blocks = arr(qa.blocks).concat(...arr(qa.extra).map((ex) => arr(ex.blocks)));
@@ -1167,7 +1277,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     // 复述页里 AI 画的图，可以收进思维模型（首页上有一栏）；别的页里的回答，白框右上角能开始复述
     const inRetell = !!retellOf(t);
     const inner = blocks.map((b, i) => {
-      let h = blockHTML(b, qa.id + ':' + i);
+      let h = blockHTML(b, qa.id + ':' + i)+citationButtons(qa,i);
       if (b.t === 'view' && b.kind === 'steps') h = keySteps(h, qa.id + ':' + i);
       if (!inRetell || i >= arr(qa.blocks).length || b.t !== 'view' || b.kind !== 'draw' || !h) return h;
       const on = !!b.kept;
@@ -1276,7 +1386,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const draft = S.draft && S.draft.t === n.t;
     const count = qs.length + (pend ? 1 : 0);
     // 卡片里的一步步的图也记着翻到哪一页，和整页里同一个回答用同一个记号
-    let body = qs.map((q) => '<div class="cq">' + esc(q.q) + '</div><div class="ca">' + arr(q.blocks).map((b, i) => keyedBlockHTML(b, q.id + ':' + i)).join('') + '</div>').join('');
+    let body = qs.map((q) => '<div class="cq">' + esc(q.q) + '</div><div class="ca">' + arr(q.blocks).map((b, i) => keyedBlockHTML(b, q.id + ':' + i)+citationButtons(q,i)).join('') + '</div>').join('');
     if (pend) body += '<div class="cq">' + esc(S.pending.q) + '</div><div class="ca" id="pending">' + pendingInner() + '</div>';
     const btns = (count > 1 ? '<span>' + count + ' 条问答</span>' : '<span></span>') +
       (draft && !pend ? '<button type="button" class="linkish" data-cancel>取消</button>' : qs.length ? '<span class="card-acts">' + cpickHTML(n.t, 'cpick') + delHTML(n.t) + '</span>' : '');
@@ -1284,7 +1394,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       '<div class="card-quote">' + esc(n.anchor.text) + '</div>' +
       (body ? '<div class="card-body">' + body + '</div>' : '') +
       '<div class="card-foot"><textarea class="card-input" rows="1" data-t="' + esc(n.t) + '" placeholder="' + (count ? '追问…' : '想问这段什么？') + '">' + esc(S.inputs[n.t] || '') + '</textarea>' +
-      '<div class="card-btns">' + btns + '</div></div></div>';
+      '<div class="card-btns"><button type="button" class="newline" data-newline>换行</button><button type="button" class="linkish" data-card-send>发送追问</button>' + (draft?'':'<button type="button" class="linkish" data-collapse>收起备注</button>') + btns + '</div></div></div>';
   }
   // 正在回答：写完的块照常画，最后一块边收边画；文字后面跟一个闪烁的光标
   function pendingInner() {
@@ -1669,6 +1779,8 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const cur = colorOf(t);
     pop.innerHTML = TAGS.map(([k, name]) => '<button type="button" class="sw' + (k === cur ? ' on' : '') + '" data-tag="' + k + '" data-color="' + k + '" title="' + name + '" aria-label="' + name + '"></button>').join('') +
       (cur ? '<button type="button" class="sw-none" data-color="">不标</button>' : '');
+    pop.innerHTML+='<button class="btn sm" type="button" data-close-color>收起</button>';
+    pop._trigger=btn;
     pop.hidden = false;
     S.cpopT = t;
     const r = btn.getBoundingClientRect();
@@ -1719,6 +1831,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     $('btn-send').hidden = busy;
     $('btn-stop').hidden = !busy;
     $('ask-input').disabled = off;
+    $('ask-form').querySelector('[data-newline]').disabled=off;
     // 这里只放状态（连接中、连不上、正在回答），不放操作说明
     $('ask-status').textContent = S.sample === undefined ? '正在连接本机服务…'
       : off ? '没连上本机服务，只能看，不能问。在终端里对 Claude Code 说「打开学习页」。'
@@ -1826,7 +1939,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   }
   function showBar(info, rect) {
     SB = info;
-    bar.innerHTML = (info.in === 'q' ? '' : '<button type="button" data-sb="note">问 Claude</button>') + (info.mark != null ? '<button type="button" data-sb="unmark">取消标记</button>' : '<button type="button" data-sb="mark">标记</button>');
+    bar.innerHTML = (info.in === 'q' ? '' : '<button type="button" data-sb="note">问 Claude</button>') + (info.mark != null ? '<button type="button" data-sb="unmark">取消标记</button>' : '<button type="button" data-sb="mark">标记</button>')+'<button type="button" data-sb="close">收起</button>';
     bar.hidden = false;
     const w = bar.offsetWidth;
     const h = bar.offsetHeight;
@@ -1836,8 +1949,21 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     bar.style.left = Math.max(8, Math.min(innerWidth - w - 8, rect.left + rect.width / 2 - w / 2)) + 'px';
   }
   function hideBar() { bar.hidden = true; SB = null; }
+  let dismissedSelection='';
+  document.addEventListener('pointerdown',event=>{if(!bar.contains(event.target))dismissedSelection='';});
+  const selectionKey=info=>info?JSON.stringify([info.qa.id,info.in,info.start,info.end]):'';
+  function dismissBar(){
+    const info=SB,sel=getSelection(),range=sel.rangeCount?sel.getRangeAt(0).cloneRange():null;
+    hideBar();
+    const reader=info && (info.in==='q'?questionOf(info.qa):answerOf(info.qa));
+    if(reader){reader.tabIndex=-1;reader.focus({preventScroll:true});}
+    if(range){sel.removeAllRanges();sel.addRange(range);}
+    dismissedSelection=selectionKey(selectionInfo());
+  }
   function checkSelection() {
     const info = selectionInfo();
+    if(info && selectionKey(info)===dismissedSelection)return;
+    dismissedSelection='';
     if (info) showBar(info, info.rect);
     else hideBar();
   }
@@ -1875,6 +2001,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     saveQA(qa);
   }
   function barAction(act) {
+    if(act==='close'){dismissBar();return;}
     const info = SB;
     hideBar();
     window.getSelection().removeAllRanges();
@@ -1974,6 +2101,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     // 图里标着 data-step 的：「2」第 2 页起出来，「2-3」只在第 2 到 3 页
     st.querySelectorAll('.st-pic [data-step]').forEach((el) => {
       const m = /^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(el.getAttribute('data-step'));
+      el.classList.toggle('st-current',!!m && k+1===+m[1]);
       if (m) el.classList.toggle('st-off', k + 1 < +m[1] || (m[2] != null && k + 1 > +m[2]));
     });
     // 图里的话标着 data-say="3"：第 3 页出来，翻过去以后变淡
@@ -1983,6 +2111,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       el.classList.toggle('st-off', k + 1 < n);
       el.classList.toggle('st-said', k + 1 > n);
     });
+    st.querySelectorAll('.st-frame.on .dw svg').forEach(fitLabels);
     if (st.dataset.key) S.stepAt[st.dataset.key] = k;
     if (!quiet) layoutRail();
   }
@@ -2106,6 +2235,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const cp = x.closest('[data-cpick]');
     if (cp) { openColorPop(cp, cp.dataset.cpick); return; }
     const sw = x.closest('#cpop [data-color]');
+    if(x.closest('[data-close-color]')){closeColorPop();$('cpop')._trigger?.focus();return;}
     if (sw) { setColor(S.cpopT, sw.dataset.color); closeColorPop(); return; }
     if (!$('cpop').hidden) closeColorPop();
     // 白框右上角的复述图标：复述过就打开那一页，没复述过就开一页新的
@@ -2124,6 +2254,9 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     if (f) { openFile(f.dataset.file); return; }
     const back = x.closest('[data-back]');
     if (back) { navigate(parentOf(back.dataset.back), { note: back.dataset.back }); return; }
+    if(x.closest('[data-newline],[data-source],[data-current]'))return;
+    if(x.closest('[data-collapse]')){activate(null);return;}
+    if(x.closest('[data-card-send]')){const input=x.closest('.card-foot').querySelector('textarea');activate(input.dataset.t);if(!input.value.trim())input.focus();else ask(input.value,{t:input.dataset.t,card:true});return;}
     if (x.closest('[data-cancel]')) { delete S.inputs[S.draft && S.draft.t]; dropDraft(); return; }
     const card = x.closest('#rail .card');
     if (card) {
@@ -2148,11 +2281,34 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     }
     if (x.closest('#stream')) { if (!dropDraft()) activate(null); }
   });
+  let sourceButton,sourceScroll;
+  function closeModal(){
+    $('modal').hidden=true;
+    if(!sourceButton)return;
+    const source=sourceButton.isConnected?sourceButton:document.querySelector('[data-source="'+CSS.escape(sourceButton.dataset.source)+'"][data-number="'+CSS.escape(sourceButton.dataset.number)+'"]');
+    source?.removeAttribute('aria-expanded');
+    source?.focus({preventScroll:true});
+    if(sourceScroll){$('stream-scroll').scrollTop=sourceScroll.top;$('stream-scroll').scrollLeft=sourceScroll.left;}
+    sourceButton=null;sourceScroll=null;
+  }
+  document.addEventListener('click',async e=>{
+    const btn=e.target.closest('[data-source],[data-current]');if(!btn)return;
+    const current=btn.hasAttribute('data-current');if(!current){sourceScroll={top:$('stream-scroll').scrollTop,left:$('stream-scroll').scrollLeft};sourceButton=btn;sourceButton.setAttribute('aria-expanded','true');}
+    const source=sourceButton;if(!source)return;
+    const query=new URLSearchParams({qaId:source.dataset.source,number:source.dataset.number});
+    $('modal').hidden=false;$('modal-title').textContent='读取笔记中…';if(!current)$('modal-body').replaceChildren();$('modal-close').focus();
+    try{const r=await fetch('api/'+(current?'note-current':'citation')+'?'+query);const c=await r.json();if(!r.ok)throw Error(c.error);
+      if(sourceButton!==source)return;
+      $('modal-title').textContent=[current?'当前版本':c.kind,c.title,c.heading,c.status].filter(Boolean).join(' · ');
+      $('modal-body').replaceChildren();const pre=document.createElement('div');pre.setAttribute('aria-label','依据 '+source.dataset.number);pre.className='source-fragment';pre.style.whiteSpace='pre-wrap';pre.textContent=c.text;$('modal-body').append(pre);
+      if(!current && c.available!==false){const next=document.createElement('button');next.dataset.current='';next.textContent='当前全文';$('modal-body').append(next);}
+    }catch(err){if(sourceButton===source)$('modal-title').textContent=err.message;}
+  });
   $('stream').addEventListener('keydown', (e) => {
     const el = e.target.closest && e.target.closest('.card-input');
     if (!el) return;
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); ask(el.value, { t: el.dataset.t, card: true }); }
-    else if (e.key === 'Escape') { el.blur(); if (!dropDraft()) activate(null); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); keyClick(el.closest('.card-foot').querySelector('[data-card-send]')); }
+    else if (e.key === 'Escape') { if(['modal','cpop','selbar','mapview'].every(id=>$(id).hidden)){e.stopPropagation();el.closest('.card-foot').querySelector('[data-cancel],[data-collapse]')?.click();} }
   });
   $('stream').addEventListener('input', (e) => {
     if (!e.target.classList.contains('card-input')) return;
@@ -2161,17 +2317,17 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   });
   $('ask-form').addEventListener('submit', (e) => { e.preventDefault(); ask($('ask-input').value); });
   $('ask-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); ask($('ask-input').value); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); keyClick($('btn-send')); }
   });
   $('ask-input').addEventListener('input', autosize);
   $('btn-stop').addEventListener('click', () => { if (S.pending) S.pending.ctl.abort(); });
   $('btn-map').addEventListener('click', openMap);
   // 返回：开着地图就先关上地图；不然退回上一步
   $('btn-back').addEventListener('click', goBack);
-  $('map-close').addEventListener('click', closeMap);
-  $('modal-close').addEventListener('click', () => { $('modal').hidden = true; });
-  $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) $('modal').hidden = true; });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('modal').hidden = true; hideBar(); closeColorPop(); closeMap(); } });
+  $('map-close').addEventListener('click', ()=>{closeMap();$('btn-map').focus();});
+  $('modal-close').addEventListener('click',closeModal);
+  $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) $('modal-close').click(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if(!$('modal').hidden)$('modal-close').click();else if(!$('cpop').hidden)$('cpop').querySelector('[data-close-color]').click();else if(!$('selbar').hidden)dismissBar();else if(!$('mapview').hidden)$('map-close').click(); } });
 
   // ---------- 启动 ----------
   S.page = pageFromHash();
@@ -2264,7 +2420,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       let end = null;
       let r;
       try {
-        r = await fetch('api/ask', Object.assign(body('POST', { turns }), { signal: opts.signal }));
+        r = await fetch('api/ask', Object.assign(body('POST', { turns, qaId:opts.qaId, question:opts.question,selection:opts.selection }), { signal: opts.signal }));
       } catch { throw fail(aborted() ? 'cancelled' : 'service_down', { text }); }
       if (!r.ok || !r.body) throw fail('upstream_error', { text });
       const reader = r.body.getReader();
@@ -2292,8 +2448,8 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
         }
       } catch { throw fail(aborted() ? 'cancelled' : 'upstream_error', { text }); }
       if (!end) throw fail('upstream_error', { text });
-      if (end.error) throw fail(end.error, { text: end.text || text, message: end.message });
-      return { text: end.text || text };
+      if (end.error) throw fail(end.error, { text: end.text || text, message: end.message, receipt:end.receipt });
+      return { text: end.text || text, receipt:end.receipt, invalid:end.invalid };
     }
     return { db, sample, files };
   }

@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>整理学习笔记</title>
+  <style>
+    /*__THEME__*/
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 var(--f-body); overflow-wrap: anywhere; }
+    main { max-width: 840px; margin: auto; padding: 24px clamp(14px,3vw,30px) 60px; }
+    nav { color:var(--ink-2); }
+    button { font:inherit; color:var(--ink); background:var(--sheet); border:1px solid var(--rule); border-radius:var(--control-radius); padding:6px 12px; cursor:pointer; text-decoration:none; }
+    nav a { text-decoration:none; }
+    button { margin:3px; }
+    button:hover:not(:disabled), nav a:hover { border-color:var(--accent); }
+    button:disabled { opacity:.5; cursor:default; }
+    main:not(:has(#plan:not([hidden]))) #preview, .primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+    section, article, details { margin:12px 0; padding:var(--space); background:var(--sheet); border:1px solid var(--rule); border-radius:var(--card-radius); }
+    article section { margin:16px 0 0; padding:14px 0 0; border:0; border-top:1px solid var(--rule); border-radius:0; }
+    h1 { font:600 28px/1.35 var(--f-display); }
+    h2 { margin:0 0 8px; font-size:18px; }
+    article > span, #backup, #range { color:var(--ink-2); }
+    label { display:block; margin:8px 0; }
+    input:not([type=checkbox]), select, textarea { display:block; width:100%; padding:8px; font:inherit; color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:var(--control-radius); }
+    textarea { min-height:5em; }
+    pre, #root, #range, #plan h3 { font-family:var(--f-mono); }
+    pre { white-space:pre-wrap; background:var(--code-bg); padding:12px; }
+    blockquote { margin-left:0; border-left:3px solid var(--rule); padding-left:12px; }
+    summary { cursor:pointer; font-weight:600; }
+    #plan[data-state=conflict] h2 { color:var(--r-causes); }
+    #plan[data-state=error] h2, #status[data-state=error] { color:var(--r-contrast); }
+    #plan[data-state=success] h2 { color:var(--ok); }
+    #status { display:block; color:var(--ink-2); margin:12px 0; }
+    #status:empty { display:none; }
+  </style>
+  <nav class="top"><a class="btn" id="return" href="../">← 返回学习页</a><span>__PROJECT__ / 整理学习笔记</span></nav>
+  <main>
+    <h1>整理学习笔记</h1>
+    <details>
+      <summary>笔记库设置</summary>
+      <label>Obsidian Vault 目录<input id="root" /></label>
+      <p id="range"></p>
+      <label
+        ><input type="checkbox" id="retrieval" />
+        提问时检索笔记，相关片段可能发送给当前模型服务</label
+      ><button id="bind">确认绑定并保存设置</button>
+      <p id="backup"></p>
+    </details>
+    <section>
+      <label><input id="enroll" type="checkbox" /> 将本主题纳入整理</label>
+    </section>
+    <div id="items"></div>
+    <button id="prev">上一页</button><button id="next">下一页</button
+    ><button id="preview">预览本页选中项</button>
+    <section id="plan" hidden></section>
+    <output role="status" id="status"></output>
+  </main>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    if (document.referrer && new URL(document.referrer).origin === location.origin && new URL(document.referrer).pathname === new URL("../", location.href).pathname)
+      $("return").onclick = (event) => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey) { event.preventDefault(); history.back(); } };
+    async function api(url, body, method = body ? "POST" : "GET") {
+      const r = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const j = await r.json();
+      if (!r.ok)
+        throw Object.assign(Error(j.error), {
+          files: j.files || [],
+          status: r.status,
+          detail: j.detail,
+        });
+      return j;
+    }
+    function el(tag, text, parent) {
+      const e = document.createElement(tag);
+      if (text != null) e.textContent = text;
+      parent.append(e);
+      return e;
+    }
+    let busy = false,
+      resultFocus = null;
+    async function act(fn, msg) {
+      if (busy) return;
+      const trigger = document.activeElement;
+      busy = true;
+      resultFocus = null;
+      document.querySelector("main").inert = true;
+      $("status").dataset.state = "busy";
+      $("status").textContent = msg;
+      try {
+        await fn();
+        $("status").textContent = msg === "载入中…" || resultFocus ? "" : "已完成";
+      } catch (e) {
+        $("status").dataset.state = "error";
+        $("status").textContent = resultFocus ? "" : e.message;
+      } finally {
+        busy = false;
+        document.querySelector("main").inert = false;
+        if (resultFocus) {
+          resultFocus.tabIndex = -1;
+          resultFocus.focus();
+        } else if (trigger?.isConnected && trigger.getClientRects().length)
+          trigger.focus({ preventScroll: true });
+      }
+    }
+    const button = (parent, label, fn, msg = label + "中…") => {
+      const b = el("button", label, parent);
+      b.onclick = () => act(fn, msg);
+      return b;
+    };
+    function range() {
+      $("range").textContent =
+        "管理范围 " + $("root").value.replace(/[\\/]$/, "") + "/vibe-learning/";
+    }
+    $("root").oninput = range;
+    async function config() {
+      const c = await api("/api/vault");
+      $("root").value = c.root || "";
+      $("retrieval").checked = c.retrieval === true;
+      range();
+      $("backup").textContent =
+        c.health +
+        "。迁移时同时复制 Vault 和应用数据目录 " +
+        c.dataRoot +
+        "，后者保存问答、决定和引用快照。";
+    }
+    $("bind").onclick = () =>
+      act(async () => {
+        await api("/api/vault", {
+          root: $("root").value,
+          confirm: true,
+          retrieval: $("retrieval").checked,
+        });
+        await config();
+        await refresh();
+      }, "绑定中…");
+    let offset = 0,
+      readers = [];
+    async function commit(id) {
+      let result, error;
+      try {
+        result = await api("archive-commit", { id });
+      } catch (e) {
+        error = e;
+      }
+      await refresh();
+      const box = $("plan");
+      box.replaceChildren();
+      box.hidden = false;
+      box.dataset.state = error ? (error.status === 409 ? "conflict" : "error") : "success";
+      resultFocus = el(
+        "h2",
+        error ? (error.status === 409 ? "写入冲突" : "写入失败") : "写入完成",
+        box,
+      );
+      if (error)
+        el("p", [error.message, error.detail].filter(Boolean).join(" · "), box);
+      for (const f of result?.files || error?.files || []) {
+        el("p", f.rel + " · " + f.status, box);
+        if (f.expected)
+          el("p", "预期 " + f.expected + "；当前 " + f.actual, box);
+      }
+      if (error) {
+        if (error.status === 423) {
+          button(box, "重试", () => commit(id), "写入中…").className = "primary";
+          throw error;
+        }
+        const resume = [...$("items").querySelectorAll("button")].find(
+          (b) => b.dataset.resume === id,
+        );
+        if (resume) button(box, "继续上次写入", () => commit(id), "写入中…");
+        const retry = el("button", "重新预览", box);
+        retry.className = "primary";
+        retry.onclick = () => $("preview").click();
+        throw error;
+      }
+      const back = el("button", "返回审阅", box);
+      back.onclick = () => {
+        $("plan").hidden = true;
+        $("preview").focus();
+      };
+    }
+    async function refresh() {
+      const data = await api("archive-items?cursor=" + offset);
+      $("items").replaceChildren();
+      $("plan").hidden = true;
+      readers = [];
+      $("enroll").checked = data.enabled;
+      $("prev").disabled = !offset;
+      $("next").disabled = data.next === null;
+      for (const plan of data.pending) {
+        const log = el("section", null, $("items"));
+        el("h2", "未完成的写入", log);
+        for (const f of plan.files) el("p", f.rel + " · " + f.status, log);
+        button(
+          log,
+          "继续上次写入",
+          () => commit(plan.id),
+          "写入中…",
+        ).dataset.resume = plan.id;
+      }
+      for (const item of data.items) {
+        const card = el("article", null, $("items"));
+        el("h2", item.q, card);
+        if (item.anchor) el("blockquote", item.anchor, card);
+        const analysisStatus = el("span", item.status, card);
+        if (item.status === "分析中") {
+          const watch = async () => {
+            if (!card.isConnected) return;
+            try {
+              const latest = await api("archive-items?cursor=" + offset);
+              const next = latest.items.find((row) => row.id === item.id);
+              if (next?.status === "分析中") setTimeout(watch, 1500);
+              else if (next && card.isConnected) {
+                analysisStatus.textContent = next.status;
+                button(card, "刷新建议", refresh);
+              }
+            } catch {
+              analysisStatus.textContent = "状态暂不可用";
+              button(card, "刷新", refresh);
+            }
+          };
+          setTimeout(watch, 1500);
+        } else
+          button(
+            card,
+            item.proposals.length ? "重新分析" : "分析",
+            async () => {
+              await api("archive-analyze", { id: item.id });
+              await refresh();
+            },
+          );
+        for (const p of item.proposals) {
+          const part = el("section", null, card);
+          el("h3", p.ai.title, part);
+          el(
+            "p",
+            p.ai.intent + " · " + p.ai.action + " · " + p.ai.reason,
+            part,
+          );
+          el("p", p.status, part);
+          if (p.choice.from && p.choice.relation) {
+            const name = (id) =>
+              data.targets.find((n) => n.id === id)?.title ||
+              data.items.flatMap((i) => i.proposals).find((q) => q.id === id)
+                ?.choice.title ||
+              id;
+            el(
+              "p",
+              [
+                name(p.choice.from),
+                p.choice.relation,
+                name(p.choice.target) || p.choice.title,
+              ].join(" → "),
+              part,
+            );
+          }
+          if (p.status === "已应用") continue;
+          el("h4", "我的决定", part);
+          const inputs = {};
+          function field(key, label, tag, options) {
+            const wrap = el("label", label, part),
+              f = el(tag, null, wrap);
+            inputs[key] = f;
+            if (options)
+              for (const [val, title] of options) {
+                const o = el("option", title, f);
+                o.value = val;
+              }
+            if (key === "node") {
+              f.type = "checkbox";
+              f.checked = p.choice.node;
+            } else f.value = p.choice[key] || "";
+          }
+          const opts = (a) => a.map((x) => [x, x]),
+            targets = [
+              ["", "请选择"],
+              ...data.targets.map((n) => [n.id, n.title]),
+            ];
+          field(
+            "intent",
+            "意图",
+            "select",
+            opts(["新概念", "辅助理解", "纠错或补条件", "未明"]),
+          );
+          field(
+            "action",
+            "动作",
+            "select",
+            opts(["新建", "补充", "替换", "复用", "暂缓", "跳过"]),
+          );
+          field("title", "新笔记标题", "input");
+          field("target", "已有目标笔记", "select", targets);
+          field("old", "替换的旧文", "textarea");
+          field("content", "拟写正文", "textarea");
+          if (data.attachments.length)
+            field("asset", "随笔记保存的资料", "select", [
+              ["", "无"],
+              ...data.attachments.map((f) => [f.id, f.name]),
+            ]);
+          field("node", "加入主题画布", "input");
+          field("from", "关系起点（可选）", "select", [
+            ...targets,
+            ...data.items.flatMap((i) =>
+              i.proposals
+                .filter(
+                  (other) =>
+                    other.id !== p.id &&
+                    other.status !== "已应用" &&
+                    other.choice.action === "新建",
+                )
+                .map((other) => [other.id, "待建 · " + other.choice.title]),
+            ),
+          ]);
+          field("relation", "起点到本概念的关系", "input");
+          async function save() {
+            const choice = Object.fromEntries(
+              Object.entries(inputs).map(([k, f]) => [
+                k,
+                k === "node" ? f.checked : f.value,
+              ]),
+            );
+            const updated = await api(
+              "archive-decision",
+              {
+                id: p.id,
+                version: p.version,
+                choice,
+                checked: selected.checked,
+              },
+              "PUT",
+            );
+            p.version = updated.version;
+            return { id: p.id, version: p.version };
+          }
+          button(part, "保存决定", async () => {
+            await save();
+            await refresh();
+          });
+          const label = el("label", "本次写入", part),
+            selected = el("input", null, label);
+          selected.type = "checkbox";
+          selected.checked = p.checked === true;
+          const selectionState = el("span", "", label);
+          const showSelection = () => { selectionState.textContent = selected.checked ? "已选" : "未选"; };
+          showSelection();
+          selected.onchange = () => { showSelection(); act(save, "保存选择中…"); };
+          readers.push({ selected, save });
+        }
+      }
+    }
+    $("enroll").onchange = () =>
+      act(async () => {
+        await api("archive-enroll", { enabled: $("enroll").checked });
+        await refresh();
+      }, "登记问答中…");
+    for (const [key, d] of [
+      ["prev", -25],
+      ["next", 25],
+    ])
+      $(key).onclick = () =>
+        act(async () => {
+          offset += d;
+          await refresh();
+        }, "加载中…");
+    $("items").addEventListener("input", () => {
+      $("plan").hidden = true;
+    });
+    $("root").addEventListener("input", () => {
+      $("plan").hidden = true;
+    });
+    $("preview").onclick = () =>
+      act(async () => {
+        $("plan").hidden = true;
+        const refs = [];
+        for (const r of readers)
+          if (r.selected.checked) refs.push(await r.save());
+        const plan = await api("archive-preview", { refs });
+        const box = $("plan");
+        box.replaceChildren();
+        box.hidden = false;
+        box.dataset.state = "preview";
+        resultFocus = el("h2", "写入预览", box);
+        for (const f of plan.files.filter(
+          (f) =>
+            f.text !== f.old ||
+            plan.files.every((other) => other.text === other.old),
+        )) {
+          el("h3", f.rel, box);
+          if (f.source) {
+            el("p", "附件 · " + f.source, box);
+            continue;
+          }
+          if (f.old === f.text) {
+            el("p", "复用现文", box);
+            continue;
+          }
+          const before = (f.old ?? "").split("\n"),
+            after = f.text.split("\n");
+          let first = 0,
+            left = before.length,
+            right = after.length;
+          while (
+            first < left &&
+            first < right &&
+            before[first] === after[first]
+          )
+            first++;
+          while (
+            left > first &&
+            right > first &&
+            before[left - 1] === after[right - 1]
+          ) {
+            left--;
+            right--;
+          }
+          if (f.old !== null && left > first) {
+            el("strong", "原文", box);
+            el("pre", before.slice(first, left).join("\n"), box);
+          }
+          el("strong", f.old === null ? "新文件" : "改为", box);
+          el("pre", after.slice(first, right).join("\n"), box);
+        }
+        button(box, "确认写入", () => commit(plan.id), "写入中…").className = "primary";
+        button(box, "取消", () => {
+          box.hidden = true;
+          resultFocus = $("preview");
+        });
+        box.scrollIntoView();
+      }, "生成预览中…");
+    act(async () => {
+      await config();
+      await refresh();
+    }, "载入中…");
+  </script>
+</html>
